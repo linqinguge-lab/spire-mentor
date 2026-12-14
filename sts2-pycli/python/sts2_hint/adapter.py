@@ -1667,6 +1667,9 @@ def translate(
             if k is not None:
                 buckets[k] = max(0, buckets[k] - 1)
         player["cards_played_this_turn"] = buckets
+    shivs = player_raw.get("shivs_played_this_turn")
+    if isinstance(shivs, int):
+        player["shivs_played_this_turn"] = max(0, shivs)
     # ChainsOfBinding's once-per-turn Bound gate (Queen fight): optional
     # bool the bridge computes from combat history; absent (older mod /
     # headless builds) => engine default false.

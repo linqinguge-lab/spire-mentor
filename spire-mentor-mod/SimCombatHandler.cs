@@ -830,6 +830,11 @@ public class SimCombatHandler : IRoomHandler, IHandler
                 ["powers"] = creature?.Powers.Select(SimStateExtractor.SerializePower).ToList()
                              ?? new List<Dictionary<string, object?>>(),
                 ["cards_played_this_turn"] = CountCardsPlayedThisTurn(combatState, creature),
+                ["shivs_played_this_turn"] = combatState == null ? 0 :
+                    CombatManager.Instance.History.CardPlaysStarted.Count(entry =>
+                        entry.HappenedThisTurn(combatState) &&
+                        entry.CardPlay.Card.Owner.Creature == creature &&
+                        entry.CardPlay.Card.Id.Entry == "SHIV"),
                 ["bound_card_played_this_turn"] = BoundCardPlayedThisTurn(combatState, creature),
                 ["hp_lost_this_turn"] = SimCombatLog.LostHpThisTurn(creature),
                 // History counts a rebuilt board cannot redo (GH #989): Tear
