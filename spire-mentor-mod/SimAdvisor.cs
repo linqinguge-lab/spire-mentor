@@ -1412,8 +1412,6 @@ internal sealed class SimAdvisor
                 }
                 return;
             }
-            _unsettledRetries = 0;
-
             long stateId = state.TryGetValue("state_id", out object? sidObj) && sidObj is long sid ? sid : -1;
             state["type"] = "advice_request";
             state["advice_for"] = "combat_action";
@@ -1427,6 +1425,22 @@ internal sealed class SimAdvisor
             List<Dictionary<string, object?>>? combatLog = SimCombatLog.Drain();
             try
             {
+                // A debit can arrive one frame before the play starts.
+                // Keep the event queued, so the next request sees both.
+                if (combatLog is { Count: > 0 } &&
+                    combatLog.All(row => row["kind"] as string == "energy_spent") &&
+                    _unsettledRetries < MaxUnsettledRetries &&
+                    Engine.GetMainLoop() is SceneTree debitTree)
+                {
+                    _unsettledRetries++;
+                    debitTree.CreateTimer(0.15).Timeout += () =>
+                    {
+                        if (SimRuntime.Mode == SimMode.Advisor)
+                            ScheduleAdvice();
+                    };
+                    return;
+                }
+                _unsettledRetries = 0;
                 state["combat_log"] = combatLog;
                 state["capabilities"] = ModCapabilities();
                 AddLanguage(state);
